@@ -362,12 +362,14 @@ static const struct rv_row rows[] = {
 };
 
 static const struct rv_screen screens[] = {
-    RV_SCREEN_LIST("flash", "Speed Boost", rows, .opened = opened, .closed = closed),
+    RV_SCREEN_LIST("flash", "Speed Boost", rows, .bitmap = RV_BITMAP("settings-speed-boost"),
+                   .opened = opened, .closed = closed),
 };
 
 static const struct rv_menu_entry entries[] = {
     RV_MENU_ENTRY(RV_MENU_SETTINGS, RV_SETTINGS_ABOUT, RV_ROW_PUSH("Speed Boost", "flash"),
-                  .pane = RV_PANE(.caption_text = pane_row)),
+                  .pane = RV_PANE(.caption_text = pane_row,
+                                  .bitmap = RV_BITMAP("settings-speed-boost"))),
 };
 
 static void setting_changed(uint16_t key)

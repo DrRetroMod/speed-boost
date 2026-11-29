@@ -119,6 +119,7 @@ upstream, not an error.
 
 ## Changes
 
+- **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
 - **0.5.2**: Menu Animations scales every animation at its single setup point, fixing the old
   screen flashing back. Frees one raw site.
 - **0.5.1**: Check rows and a live Dead zone readout.
