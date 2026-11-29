@@ -20,8 +20,17 @@ filed under the id), so set Music Buffer again.
 Settings are saved to the drive only **when the iPod sleeps**. After changing one, hold
 **Play/Pause** until the screen turns off before you restart, or the change is lost.
 
-**Problems** shows `none`, or which setting RepriseOS refused to apply and its error code. A
-refused setting simply stays stock; the others keep working.
+**Speed Boost → Diagnostics** holds the read-only status, refreshed twice a second:
+
+| Row | Shows |
+|---|---|
+| Problems | `none`, or which setting RepriseOS refused and its error code (a refused setting stays stock; the others keep working) |
+| Buffer, Music buffer, For browsing, Disk cache | whether Music Buffer is active and how the disk cache is split |
+| Check Wheel, Check Speed-up, Check Animations | `patched` or `stock`, read straight from the patched instructions in memory |
+| Dead zone now | the dead zone the wheel uses right now: with your finger off, 6 on Stock, 4 Light, 2 Quick, 0 Instant |
+
+The refresh stops when the iPod sleeps (Speed Boost hooks `Sleep_Idle` and `Sleep_Request` only to
+cancel it) and starts again when you next open Diagnostics, so sleep and wake stay exactly stock.
 
 ## How each works
 
@@ -119,6 +128,7 @@ upstream, not an error.
 
 ## Changes
 
+- **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
 - **0.5.2**: Menu Animations scales every animation at its single setup point, fixing the old
   screen flashing back. Frees one raw site.

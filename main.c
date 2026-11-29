@@ -100,9 +100,23 @@ static uint32_t read_ahead(uint32_t computed, const void *next)
     return bytes;
 }
 
+/* The Diagnostics screen's refresh timer, armed only while it is open. */
+static struct rv_timer *refresh;
+
+/* Sleep_Idle and Sleep_Request: stand the timer down before the iPod sleeps,
+ * so sleep, wake and the backlight behave exactly as stock. Nothing is
+ * restarted on waking; Diagnostics refreshes again when it is next opened. */
+static uint32_t on_sleep(uint32_t mode_arg, const void *next)
+{
+    rv_timer_cancel(api, self, &refresh);
+    return api->hook_next(next, mode_arg, 0, 0, 0, 0, 0);
+}
+
 static const struct rv_hook hooks[] = {
     RV_HOOK_FILTER(RV_SITE_MediaPlayer_ReadAheadMinTest_word, read_ahead),
     RV_HOOK_WORD(RV_SITE_MediaPlayer_ReadAheadMinSet_word, ARM_NOP),
+    RV_HOOK_FILTER(RV_SITE_Sleep_Idle_call, on_sleep),
+    RV_HOOK_FILTER(RV_SITE_Sleep_Request_call, on_sleep),
 };
 
 /* ---- Raw word patches ---------------------------------------------------- */
@@ -315,12 +329,10 @@ static const char *zone_row(const struct rv_context *ctx)
     return t_zone;
 }
 
-static struct rv_timer *refresh;
-
 static void tick(void *arg)
 {
     (void)arg;
-    api->ui_refresh(self, "flash");
+    api->ui_refresh(self, "diagnostics");
 }
 
 static void opened(const struct rv_context *ctx)
@@ -345,16 +357,22 @@ static const char *pane_row(const struct rv_context *ctx)
     return on ? "On" : "Off";
 }
 
+/* The main screen: the four settings, then the way into Diagnostics. */
 static const struct rv_row rows[] = {
     RV_ROW_SETTING("Wheel Response", KEY_WHEEL),
     RV_ROW_SETTING("Scroll Speed-up", KEY_ACCEL),
     RV_ROW_SETTING("Menu Animations", KEY_ANIM),
     RV_ROW_SETTING("Music Buffer", KEY_MODE),
+    RV_ROW_PUSH("Diagnostics", "diagnostics"),
+};
+
+/* Read-only status, refreshed every half second while open. */
+static const struct rv_row diagnostic_rows[] = {
+    {.label = "Problems", .kind = RV_ROW_KIND_INFO, .text = problems_row},
     {.label = "Buffer Status", .kind = RV_ROW_KIND_INFO, .text = status_row},
     {.label = "Music Buffer Size", .kind = RV_ROW_KIND_INFO, .text = music_row},
     {.label = "For Browsing", .kind = RV_ROW_KIND_INFO, .text = left_row},
     {.label = "Disk Cache", .kind = RV_ROW_KIND_INFO, .text = cache_row},
-    {.label = "Problems", .kind = RV_ROW_KIND_INFO, .text = problems_row},
     {.label = "Check Wheel", .kind = RV_ROW_KIND_INFO, .text = check_wheel},
     {.label = "Dead Zone", .kind = RV_ROW_KIND_INFO, .text = zone_row},
     {.label = "Check Speed-up", .kind = RV_ROW_KIND_INFO, .text = check_accel},
@@ -362,8 +380,10 @@ static const struct rv_row rows[] = {
 };
 
 static const struct rv_screen screens[] = {
-    RV_SCREEN_LIST("flash", "Speed Boost", rows, .bitmap = RV_BITMAP("settings-speed-boost"),
-                   .opened = opened, .closed = closed),
+    RV_SCREEN_LIST("flash", "Speed Boost", rows, .bitmap = RV_BITMAP("settings-speed-boost")),
+    RV_SCREEN_LIST("diagnostics", "Diagnostics", diagnostic_rows,
+                   .bitmap = RV_BITMAP("settings-speed-boost"), .opened = opened,
+                   .closed = closed),
 };
 
 static const struct rv_menu_entry entries[] = {
