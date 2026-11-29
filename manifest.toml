@@ -1,0 +1,43 @@
+id = "speed-boost"
+name = "Speed Boost"
+description = "Speed tweaks for the iPod classic: wheel response, scroll speed-up, menu animation speed, and a smaller music buffer on SD or SSD mods."
+version = "0.5.2"
+author = "Speed Boost contributors"
+license = "GPL-3.0-only"
+api = "1.78"
+stability = "alpha"
+category = "system"
+
+[[module]]
+name = "main"
+trigger = "always"
+
+# Raw word sites, in tweaks.h's enum raw_site order. Each is bound only
+# while its setting is above Stock; see tweaks.c for the words.
+[[site]]
+name = "wheel_deadzone"     # Wheel_HandleInterrupt: moveq r0, #6
+address = 0x0805f6c4
+kind = "word"
+expected = 0x03a00006
+argc = 0
+
+[[site]]
+name = "anim_duration"      # animation object init: mov r7, r2
+address = 0x081560c0
+kind = "word"
+expected = 0xe1a07002
+argc = 0
+
+[[site]]
+name = "accel_next"         # WheelAccumulator: ldr r1, [r4, #48]
+address = 0x081b0d88
+kind = "word"
+expected = 0xe5941030
+argc = 0
+
+[[site]]
+name = "accel_reset"        # WheelAccumulator: ldr r1, [r4, #48]
+address = 0x081b0dd0
+kind = "word"
+expected = 0xe5941030
+argc = 0
