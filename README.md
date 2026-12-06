@@ -8,7 +8,7 @@ Needs RepriseOS 0.5.0 or later (RVX API 2.4).
 **Upgrading from 0.4.0 or earlier** (file `flash-mode.rvx`, the old Flash Mode): delete
 `flash-mode.rvx` from `Reprise/Extensions` before adding `speed-boost.rvx`. Both patch the same
 places, so RepriseOS would refuse whichever loads second. Settings don't carry over (they're
-filed under the id), so set Music Buffer again.
+filed under the id), so set them again.
 
 **Settings → About → Speed Boost**
 
@@ -17,7 +17,6 @@ filed under the id), so set Music Buffer again.
 | **Wheel Response** | Stock · Light · Quick · Instant | How much of each swipe's start the wheel ignores | Immediately |
 | **Scroll Speed-up** | Stock · Faster · Fastest | How soon long lists speed up while you keep turning | Immediately |
 | **Menu Animations** | Stock · Fast · Faster | How long menu slides and transitions take | Immediately |
-| **Music Buffer** | Off · 12 · 8 · 6 MiB | Less cache for music buffering, more for browsing (SD/SSD mods) | After a restart |
 
 Settings are saved to the drive only **when the iPod sleeps**. After changing one, hold
 **Play/Pause** until the screen turns off before you restart, or the change is lost.
@@ -27,7 +26,7 @@ Settings are saved to the drive only **when the iPod sleeps**. After changing on
 | Row | Shows |
 |---|---|
 | Problems | `none`, or which setting RepriseOS refused and its error code (a refused setting stays stock; the others keep working) |
-| Buffer, Music buffer, For browsing, Disk cache | whether Music Buffer is active and how the disk cache is split |
+| Disk cache | the disk cache size RepriseOS chose at start-up |
 | Check Wheel, Check Speed-up, Check Animations | `patched` or `stock`, read straight from the patched instructions in memory |
 | Dead zone now | the dead zone the wheel uses right now: with your finger off, 6 on Stock, 4 Light, 2 Quick, 0 Instant |
 
@@ -84,25 +83,13 @@ Durations of 0 and 1 (no animation) stay as they are.
 background still took 270 ms, so after a short slide it briefly flashed back on top of the new
 one. 0.5.2 fixes that.
 
-### Music Buffer
+### Music Buffer (removed in 0.6.0)
 
-Apple sized the music read-ahead for a hard drive: **the whole disk cache minus 10 MiB, at least
-6 MiB**. That's 22 of 32 MiB on a typical iPod classic, measured with Flash Probe on a 256 GB SSD
-iPod.
-
-| Music Buffer | Music buffer | Left for browsing (32 MiB cache) |
-|---|---|---|
-| Off (stock) | 22 MiB | 10 MiB |
-| 12 MiB | 12 MiB | 20 MiB |
-| 8 MiB | 8 MiB | 24 MiB |
-| 6 MiB | 6 MiB, the firmware's own minimum | 26 MiB |
-
-It hooks `MediaPlayer_GetReadAheadBytes` through RepriseOS's own `ReadAheadMinTest` and
-`ReadAheadMinSet` sites. With Off, the result equals stock for every cache size (host-tested).
-The firmware asks once per boot, when music first plays, so a change applies after a restart.
-
-**Risk:** a buffer that's too small can make music stutter while you browse hard. Test with
-headphones.
+Up to 0.5.4 Music Buffer capped Apple's hard-drive-sized music read-ahead on SD or SSD mods.
+From RepriseOS 0.5.0 the system does this itself: on flash it keeps 24 MiB of the heap free
+for browsing and sizes the read-ahead to match. It also holds the read-ahead hooks Music
+Buffer used, so Speed Boost 0.6.0 leaves them alone. Earlier versions conflict with
+RepriseOS 0.5.0 and don't load.
 
 ## Known issue
 
@@ -121,7 +108,6 @@ Speed Boost, Lock Screen or the firmware. Report any repeat with a photo of the 
 
 ```
 make SDK=$HOME/toolchains/rvx-sdk-2.4 PYTHON=/opt/homebrew/opt/python@3.14/bin/python3.14 CROSS_COMPILE=$HOME/toolchains/rockbox-arm/bin/arm-elf-eabi-
-cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I$HOME/toolchains/rvx-sdk-2.4 test.c mode.c -o build/test-speed-boost && build/test-speed-boost
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I$HOME/toolchains/rvx-sdk-2.4 test_tweaks.c tweaks.c -o build/test-tweaks && build/test-tweaks
 ```
 
@@ -131,8 +117,8 @@ upstream, not an error.
 
 ## Changes
 
-- **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4): direct core calls in place of the old
-  API table. Same settings and behaviour.
+- **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4). Music Buffer is removed: RepriseOS now
+  sizes the music buffer itself and holds its hooks, so 0.5.4 conflicted and didn't load.
 - **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
 - **0.5.2**: Menu Animations scales every animation at its single setup point, fixing the old

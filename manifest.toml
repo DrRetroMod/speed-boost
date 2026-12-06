@@ -1,6 +1,6 @@
 id = "speed-boost"
 name = "Speed Boost"
-description = "Speed tweaks for the iPod classic: wheel response, scroll speed-up, menu animation speed, and a smaller music buffer on SD or SSD mods."
+description = "Speed tweaks for the iPod classic: wheel response, scroll speed-up and menu animation speed."
 version = "0.6.0"
 author = "Speed Boost contributors"
 license = "GPL-3.0-only"

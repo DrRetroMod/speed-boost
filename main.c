@@ -4,17 +4,9 @@
  * speed settings for an iPod classic on RepriseOS. Every one is off (Stock)
  * by default and changes RAM only.
  *
- * ---- Music Buffer -----------------------------------------------------------
- * MediaPlayer_GetReadAheadBytes (0x0822c92c) sizes the music read-ahead as the
- * whole block cache minus 10 MiB, at least 6 MiB: 22 of 32 MiB on a typical
- * iPod. The player asks once per boot, when music first plays (flag at
- * player+0x70), and hands it to BlockCacheClient_SetDesiredBytes. Flash
- * refills a small buffer at once, so the cap leaves more cache for browsing.
- *   RV_SITE_MediaPlayer_ReadAheadMinTest_word (`cmp r0, #0x600000`) becomes a
- *   call to read_ahead(), whose return value replaces r0;
- *   RV_SITE_MediaPlayer_ReadAheadMinSet_word (`movlt r0, #0x600000`) becomes
- *   `mov r0, r0`, as read_ahead() applies that minimum itself. With Off the
- *   result equals stock (host-tested). Applies at the next restart.
+ * Music Buffer (0.5.4 and earlier) is gone: from RepriseOS 0.5.0 the core
+ * sizes the block cache and the music read-ahead itself (payload/rvx/
+ * memory.c) and holds both read-ahead sites, so no extension can bind them.
  *
  * ---- Raw word patches (tweaks.c has every word, the manifest every site) ----
  * Bound only while their setting is above Stock; unbinding writes Apple's
@@ -34,7 +26,6 @@
  *
  * Settings are stored by the core, which writes them to disk before sleep. */
 
-#include "mode.h"
 #include "osos-2.0.5.h"
 #include "rv_api.h"
 #include "rv_libc.h"
@@ -45,25 +36,21 @@
 
 static rv_extension_handle self;
 
-/* `mov r0, r0`: a no-op in place of the stock `movlt r0, #0x600000`. */
-#define ARM_NOP 0xe1a00000u
-
 /* The block cache object (BlockCache points at it): block bytes at +0x30
  * and total blocks at +0x34, as BlockCache_GetBlockBytes and
  * BlockCache_GetTotalBlocks read them. */
 #define CACHE_BLOCK_BYTES 0x30
 #define CACHE_TOTAL_BLOCKS 0x34
 
-/* Key 2 was 0.3.0's Quick Wheel bool; Wheel Response replaces it. */
-enum { KEY_MODE = 1, KEY_WHEEL = 3, KEY_ACCEL = 4, KEY_ANIM = 5 };
+/* Key 1 was Music Buffer (to 0.5.4) and key 2 0.3.0's Quick Wheel bool: never
+ * reuse them. */
+enum { KEY_WHEEL = 3, KEY_ACCEL = 4, KEY_ANIM = 5 };
 
-static const char *const mode_labels[] = {"Off", "12 MiB", "8 MiB", "6 MiB"};
 static const char *const wheel_labels[] = {"Stock", "Light", "Quick", "Instant"};
 static const char *const accel_labels[] = {"Stock", "Faster", "Fastest"};
 static const char *const anim_labels[] = {"Stock", "Fast", "Faster"};
 
 static const struct rv_setting settings[] = {
-    RV_SETTING_LABELLED(KEY_MODE, "Music Buffer", MODE_OFF, mode_labels),
     RV_SETTING_LABELLED(KEY_WHEEL, "Wheel Response", 0, wheel_labels),
     RV_SETTING_LABELLED(KEY_ACCEL, "Scroll Speed-up", 0, accel_labels),
     RV_SETTING_LABELLED(KEY_ANIM, "Menu Animations", 0, anim_labels),
@@ -74,30 +61,6 @@ static const uint16_t tweak_keys[TWEAK_COUNT] = {
     [TWEAK_ACCEL] = KEY_ACCEL,
     [TWEAK_ANIM] = KEY_ANIM,
 };
-
-/* ---- Music Buffer -------------------------------------------------------- */
-
-/* Written by setting_changed on the UI task, read by read_ahead on the
- * player's task: single aligned words. */
-static volatile uint32_t cap;
-static volatile int mode = MODE_OFF;
-static volatile uint32_t asked;       /* times the firmware asked this boot */
-static volatile uint32_t first_bytes; /* the size given the first time */
-static volatile int first_mode = -1;  /* the mode in force the first time */
-
-/* In place of `cmp r0, #0x600000`: the computed size in, the size to use out.
- * There is no stock function to continue to, so `next` is unused. */
-static uint32_t read_ahead(uint32_t computed, const void *next)
-{
-    (void)next;
-    uint32_t bytes = readahead_apply(computed, cap);
-    if (!asked) {
-        first_bytes = bytes;
-        first_mode = mode;
-    }
-    asked++;
-    return bytes;
-}
 
 /* The Diagnostics screen's refresh timer, armed only while it is open. */
 static struct rv_timer *refresh;
@@ -112,8 +75,6 @@ static uint32_t on_sleep(uint32_t mode_arg, const void *next)
 }
 
 static const struct rv_hook hooks[] = {
-    RV_HOOK_FILTER(RV_SITE_MediaPlayer_ReadAheadMinTest_word, read_ahead),
-    RV_HOOK_WORD(RV_SITE_MediaPlayer_ReadAheadMinSet_word, ARM_NOP),
     RV_HOOK_FILTER(RV_SITE_Sleep_Idle_call, on_sleep),
     RV_HOOK_FILTER(RV_SITE_Sleep_Request_call, on_sleep),
 };
@@ -194,43 +155,7 @@ static void fmt_mib(char *out, uint32_t size, const char *name, uint32_t bytes)
               (unsigned long)(tenths % 10));
 }
 
-static char t_status[40], t_music[32], t_cache[32], t_left[32], t_problems[48];
-
-static const char *status_row(const struct rv_context *ctx)
-{
-    (void)ctx;
-    const char *s;
-    if (!asked)
-        s = "applies when music starts";
-    else if (first_mode != mode)
-        s = "restart to apply";
-    else if (mode == MODE_OFF)
-        s = "stock";
-    else
-        s = "active";
-    rv_format(t_status, sizeof t_status, "Buffer: %s", s);
-    return t_status;
-}
-
-static const char *music_row(const struct rv_context *ctx)
-{
-    (void)ctx;
-    if (!asked)
-        return "Music buffer: -";
-    fmt_mib(t_music, sizeof t_music, "Music buffer", first_bytes);
-    return t_music;
-}
-
-static const char *left_row(const struct rv_context *ctx)
-{
-    (void)ctx;
-    uint32_t total = cache_bytes();
-    if (!asked)
-        return "For browsing: -";
-    fmt_mib(t_left, sizeof t_left, "For browsing",
-            total > first_bytes ? total - first_bytes : 0);
-    return t_left;
-}
+static char t_cache[32], t_problems[48];
 
 static const char *cache_row(const struct rv_context *ctx)
 {
@@ -350,27 +275,23 @@ static void closed(const struct rv_context *ctx)
 static const char *pane_row(const struct rv_context *ctx)
 {
     (void)ctx;
-    int on = mode != MODE_OFF;
+    int on = 0;
     for (int t = 0; t < TWEAK_COUNT; t++)
         on |= bound_level[t] != 0;
     return on ? "On" : "Off";
 }
 
-/* The main screen: the four settings, then the way into Diagnostics. */
+/* The main screen: the three settings, then the way into Diagnostics. */
 static const struct rv_row rows[] = {
     RV_ROW_SETTING("Wheel Response", KEY_WHEEL),
     RV_ROW_SETTING("Scroll Speed-up", KEY_ACCEL),
     RV_ROW_SETTING("Menu Animations", KEY_ANIM),
-    RV_ROW_SETTING("Music Buffer", KEY_MODE),
     RV_ROW_PUSH("Diagnostics", "diagnostics"),
 };
 
 /* Read-only status, refreshed every half second while open. */
 static const struct rv_row diagnostic_rows[] = {
     {.label = "Problems", .kind = RV_ROW_KIND_INFO, .text = problems_row},
-    {.label = "Buffer Status", .kind = RV_ROW_KIND_INFO, .text = status_row},
-    {.label = "Music Buffer Size", .kind = RV_ROW_KIND_INFO, .text = music_row},
-    {.label = "For Browsing", .kind = RV_ROW_KIND_INFO, .text = left_row},
     {.label = "Disk Cache", .kind = RV_ROW_KIND_INFO, .text = cache_row},
     {.label = "Check Wheel", .kind = RV_ROW_KIND_INFO, .text = check_wheel},
     {.label = "Dead Zone", .kind = RV_ROW_KIND_INFO, .text = zone_row},
@@ -394,11 +315,6 @@ static const struct rv_menu_entry entries[] = {
 static void setting_changed(uint16_t key)
 {
     (void)key;
-    int m = rv_setting_get_int(self, KEY_MODE);
-    if (m < 0 || m >= MODE_COUNT)
-        m = MODE_OFF;
-    mode = m;
-    cap = mode_cap(m);
     for (int t = 0; t < TWEAK_COUNT; t++)
         apply_tweak(t, rv_setting_get_int(self, tweak_keys[t]));
 }
