@@ -14,10 +14,10 @@
  *   Wheel Response: Wheel_HandleInterrupt arms a dead zone of 6 on finger
  *     lift (0x0805f6c4). InputWheel_AccumulateMotion collects smaller moves
  *     and, once past 3 of the wheel's 96 positions, discards them: ~15
- *     degrees of every slow start. Light 4, Quick 2, Instant 0.
+ *     degrees of every slow start. Fast 4, Faster 2, Instant 0.
  *   Scroll Speed-up: WheelAccumulator_AccumulateMotion doubles the scroll
  *     multiplier every interval (350 ms in every accelerating list) while you
- *     turn. Faster 250 ms, Fastest 150 ms (0x081b0d88, 0x081b0dd0).
+ *     turn. Fast 250 ms, Faster 150 ms (0x081b0d88, 0x081b0dd0).
  *   Menu Animations: every timed animation object (UI slides and
  *     transitions, the old screen held behind them, Cover Flow, ...) is set
  *     up by 0x0815609c, where the duration (mostly 270 ms) sits in r7 from
@@ -40,11 +40,12 @@ static rv_extension_handle self;
  * reuse them. */
 enum { KEY_WHEEL = 3, KEY_ACCEL = 4, KEY_ANIM = 5 };
 
-static const char *const wheel_labels[] = {"Stock", "Light", "Quick", "Instant"};
-static const char *const accel_labels[] = {"Stock", "Faster", "Fastest"};
+static const char *const wheel_labels[] = {"Stock", "Fast", "Faster", "Instant"};
+static const char *const accel_labels[] = {"Stock", "Fast", "Faster"};
 static const char *const anim_labels[] = {"Stock", "Fast", "Faster"};
 
-/* One line per level, in the choice screen's pane and the row's pane. */
+/* Every setting steps Stock, Fast, Faster (Wheel Response then Instant: no dead
+ * zone at all). One line per level, in the choice screen's pane and the row's pane. */
 static const char *const wheel_captions[] = {"Apple's Setting", "Starts a Little Sooner",
                                              "Starts Much Sooner", "Moves on First Touch"};
 static const char *const accel_captions[] = {"Apple's Setting", "Lists Speed Up Sooner",

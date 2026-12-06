@@ -16,17 +16,17 @@ const struct tweak_info tweak_info[TWEAK_COUNT] = {
      * moves below it are collected and, once past 3 positions, discarded. */
     [TWEAK_WHEEL] = {"Wheel Response", 4, {
         {"Stock", {NONE, NONE}},
-        {"Light", {{SITE_WHEEL_DEADZONE, 0x03a00004}, NONE}},   /* moveq r0, #4 */
-        {"Quick", {{SITE_WHEEL_DEADZONE, 0x03a00002}, NONE}},   /* moveq r0, #2 */
+        {"Fast", {{SITE_WHEEL_DEADZONE, 0x03a00004}, NONE}},   /* moveq r0, #4 */
+        {"Faster", {{SITE_WHEEL_DEADZONE, 0x03a00002}, NONE}},   /* moveq r0, #2 */
         {"Instant", {{SITE_WHEEL_DEADZONE, 0x03a00000}, NONE}}, /* moveq r0, #0 */
     }},
     /* How often the scroll multiplier doubles while turning: stock reads the
      * accumulator's interval, 350 ms in every accelerating list. */
     [TWEAK_ACCEL] = {"Scroll Speed-up", 3, {
         {"Stock", {NONE, NONE}},
-        {"Faster", {{SITE_ACCEL_NEXT, 0xe3a010fa},   /* mov r1, #250 */
+        {"Fast", {{SITE_ACCEL_NEXT, 0xe3a010fa},   /* mov r1, #250 */
                     {SITE_ACCEL_RESET, 0xe3a010fa}}},
-        {"Fastest", {{SITE_ACCEL_NEXT, 0xe3a01096},  /* mov r1, #150 */
+        {"Faster", {{SITE_ACCEL_NEXT, 0xe3a01096},  /* mov r1, #150 */
                      {SITE_ACCEL_RESET, 0xe3a01096}}},
     }},
     /* The duration every timed animation object takes (0x0815609c, from the

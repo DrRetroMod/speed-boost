@@ -12,12 +12,13 @@ filed under the id), so set them again.
 
 **Settings → About → Speed Boost**
 
-Each setting opens a choice screen; the pane beside it says what the highlighted level does.
+Every setting has the same steps, Stock · Fast · Faster, and Wheel Response a last one, Instant
+(no dead zone at all). Each setting opens a choice screen; the pane beside it says what the highlighted level does.
 
 | Setting | Levels | What it does | Applies |
 |---|---|---|---|
-| **Wheel Response** | Stock · Light · Quick · Instant | How much of each swipe's start the wheel ignores: Light starts a little sooner, Quick much sooner, Instant moves on the first touch | Immediately |
-| **Scroll Speed-up** | Stock · Faster · Fastest | How soon long lists speed up while you keep turning | Immediately |
+| **Wheel Response** | Stock · Fast · Faster · Instant | How much of each swipe's start the wheel ignores: Fast starts a little sooner, Faster much sooner, Instant moves on the first touch | Immediately |
+| **Scroll Speed-up** | Stock · Fast · Faster | How soon long lists speed up while you keep turning | Immediately |
 | **Menu Animations** | Stock · Fast · Faster | Menu slides and transitions 25% shorter or half as long | Immediately |
 | **Reset to Stock** | | Puts all three back to Apple's settings | Immediately |
 
@@ -48,17 +49,17 @@ for the first step.
 | Level | Dead zone | Effect |
 |---|---|---|
 | Stock | 6 | Apple's behaviour |
-| Light | 4 | Medium-speed swipes register at once |
-| Quick | 2 | Nearly every swipe registers at once |
+| Fast | 4 | Medium-speed swipes register at once |
+| Faster | 2 | Nearly every swipe registers at once |
 | Instant | 0 | Every movement counts from the start |
 
 **Trade-off:** Apple added the dead zone because pressing Menu, Play or the skip buttons brushes
-the wheel. At Quick or Instant, a button press might occasionally move a list by one row.
+the wheel. At Faster or Instant, a button press might occasionally move a list by one row.
 
 ### Scroll Speed-up
 
 While you keep turning, `WheelAccumulator_AccumulateMotion` doubles the scroll multiplier every
-**350 ms** (up to 16–64× depending on the screen). Faster makes that **250 ms** and Fastest
+**350 ms** (up to 16–64× depending on the screen). Fast makes that **250 ms** and Faster
 **150 ms**, by patching the two places that read the interval (`0x081b0d88`, `0x081b0dd0`). So
 long lists like Songs reach full speed sooner. The first steps and the cap are unchanged.
 
@@ -117,7 +118,8 @@ upstream, not an error.
 
 - **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4). Music Buffer is removed: RepriseOS now
   sizes the music buffer itself and holds its hooks, so 0.5.4 conflicted and didn't load. Each
-  setting opens a choice screen with a line per level, Reset to Stock is new, and Diagnostics
+  setting opens a choice screen with a line per level, the levels are named alike (Stock, Fast,
+  Faster; Wheel Response also Instant), Reset to Stock is new, and Diagnostics
   (with its refresh timer and sleep hooks) is gone.
 - **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
