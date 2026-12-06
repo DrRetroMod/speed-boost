@@ -43,7 +43,6 @@
 #include "rv_ui.h"
 #include "tweaks.h"
 
-static const struct rv_api *api;
 static rv_extension_handle self;
 
 /* `mov r0, r0`: a no-op in place of the stock `movlt r0, #0x600000`. */
@@ -108,8 +107,8 @@ static struct rv_timer *refresh;
  * restarted on waking; Diagnostics refreshes again when it is next opened. */
 static uint32_t on_sleep(uint32_t mode_arg, const void *next)
 {
-    rv_timer_cancel(api, self, &refresh);
-    return api->hook_next(next, mode_arg, 0, 0, 0, 0, 0);
+    rv_timer_cancel(self, &refresh);
+    return rv_hook_next(next, mode_arg, 0, 0, 0, 0, 0);
 }
 
 static const struct rv_hook hooks[] = {
@@ -146,7 +145,7 @@ static void unbind_level(int t, int l)
 {
     for (int p = MAX_PATCHES - 1; p >= 0; p--)
         if (tweak_info[t].levels[l].patches[p].site >= 0)
-            api->hook_unbind(self, &patch_hooks[t][l][p]);
+            rv_hook_unbind(self, &patch_hooks[t][l][p]);
 }
 
 static void apply_tweak(int t, int level)
@@ -164,12 +163,12 @@ static void apply_tweak(int t, int level)
     for (int p = 0; p < MAX_PATCHES; p++) {
         if (tweak_info[t].levels[level].patches[p].site < 0)
             continue;
-        int r = api->hook_bind(self, &patch_hooks[t][level][p]);
+        int r = rv_hook_bind(self, &patch_hooks[t][level][p]);
         if (r != RV_OK && r != RV_ALREADY_BOUND) {
             /* Undo what this level bound so far: all or nothing. */
             for (int q = p - 1; q >= 0; q--)
                 if (tweak_info[t].levels[level].patches[q].site >= 0)
-                    api->hook_unbind(self, &patch_hooks[t][level][q]);
+                    rv_hook_unbind(self, &patch_hooks[t][level][q]);
             tweak_error[t] = r;
             return;
         }
@@ -332,20 +331,20 @@ static const char *zone_row(const struct rv_context *ctx)
 static void tick(void *arg)
 {
     (void)arg;
-    api->ui_refresh(self, "diagnostics");
+    rv_ui_refresh(self, "diagnostics");
 }
 
 static void opened(const struct rv_context *ctx)
 {
     (void)ctx;
-    rv_timer_cancel(api, self, &refresh);
-    refresh = api->timer_start(self, 500, 1, tick, NULL);
+    rv_timer_cancel(self, &refresh);
+    refresh = rv_timer_start(self, 500, 1, tick, NULL);
 }
 
 static void closed(const struct rv_context *ctx)
 {
     (void)ctx;
-    rv_timer_cancel(api, self, &refresh);
+    rv_timer_cancel(self, &refresh);
 }
 
 static const char *pane_row(const struct rv_context *ctx)
@@ -395,18 +394,18 @@ static const struct rv_menu_entry entries[] = {
 static void setting_changed(uint16_t key)
 {
     (void)key;
-    int m = api->setting_get_int(self, KEY_MODE);
+    int m = rv_setting_get_int(self, KEY_MODE);
     if (m < 0 || m >= MODE_COUNT)
         m = MODE_OFF;
     mode = m;
     cap = mode_cap(m);
     for (int t = 0; t < TWEAK_COUNT; t++)
-        apply_tweak(t, api->setting_get_int(self, tweak_keys[t]));
+        apply_tweak(t, rv_setting_get_int(self, tweak_keys[t]));
 }
 
 static void unload(void)
 {
-    rv_timer_cancel(api, self, &refresh);
+    rv_timer_cancel(self, &refresh);
     /* The core unbinds them too; this keeps the order explicit. */
     for (int t = 0; t < TWEAK_COUNT; t++)
         if (bound_level[t])
@@ -423,10 +422,8 @@ static const struct rv_descriptor extension = {
     .unload = unload,
 };
 
-const struct rv_descriptor *rv_module_entry(const struct rv_api *core,
-                                            rv_extension_handle handle)
+const struct rv_descriptor *rv_module_entry(rv_extension_handle handle)
 {
-    api = core;
     self = handle;
     build_hooks();
     return &extension;

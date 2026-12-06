@@ -3,6 +3,8 @@
 A RepriseOS extension with speed settings for the iPod classic. Every setting is **Stock (off)
 by default** and changes only RAM, never the drive. The file is `speed-boost.rvx`.
 
+Needs RepriseOS 0.5.0 or later (RVX API 2.4).
+
 **Upgrading from 0.4.0 or earlier** (file `flash-mode.rvx`, the old Flash Mode): delete
 `flash-mode.rvx` from `Reprise/Extensions` before adding `speed-boost.rvx`. Both patch the same
 places, so RepriseOS would refuse whichever loads second. Settings don't carry over (they're
@@ -118,16 +120,19 @@ Speed Boost, Lock Screen or the firmware. Report any repeat with a photo of the 
 ## Build and test
 
 ```
-make SDK=$HOME/toolchains/rvx-sdk PYTHON=/opt/homebrew/opt/python@3.14/bin/python3.14 CROSS_COMPILE=$HOME/toolchains/rockbox-arm/bin/arm-elf-eabi-
-cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined test.c mode.c -o build/test-speed-boost && build/test-speed-boost
-cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined test_tweaks.c tweaks.c -o build/test-tweaks && build/test-tweaks
+make SDK=$HOME/toolchains/rvx-sdk-2.4 PYTHON=/opt/homebrew/opt/python@3.14/bin/python3.14 CROSS_COMPILE=$HOME/toolchains/rockbox-arm/bin/arm-elf-eabi-
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I$HOME/toolchains/rvx-sdk-2.4 test.c mode.c -o build/test-speed-boost && build/test-speed-boost
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -I$HOME/toolchains/rvx-sdk-2.4 test_tweaks.c tweaks.c -o build/test-tweaks && build/test-tweaks
 ```
 
-The packer warns that the five raw sites could be core sites. That's a suggestion for RepriseOS
+The SDK is the RVX SDK 2.4 (in the RepriseOS 0.5.0 release as
+`repriseos-rvx-sdk-2.4.0.tar.gz`). The packer warns that the four raw sites could be core sites. That's a suggestion for RepriseOS
 upstream, not an error.
 
 ## Changes
 
+- **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4): direct core calls in place of the old
+  API table. Same settings and behaviour.
 - **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
 - **0.5.2**: Menu Animations scales every animation at its single setup point, fixing the old
