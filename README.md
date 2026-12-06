@@ -12,26 +12,24 @@ filed under the id), so set them again.
 
 **Settings → About → Speed Boost**
 
+Each setting opens a choice screen; the pane beside it says what the highlighted level does.
+
 | Setting | Levels | What it does | Applies |
 |---|---|---|---|
-| **Wheel Response** | Stock · Light · Quick · Instant | How much of each swipe's start the wheel ignores | Immediately |
+| **Wheel Response** | Stock · Light · Quick · Instant | How much of each swipe's start the wheel ignores: Light starts a little sooner, Quick much sooner, Instant moves on the first touch | Immediately |
 | **Scroll Speed-up** | Stock · Faster · Fastest | How soon long lists speed up while you keep turning | Immediately |
-| **Menu Animations** | Stock · Fast · Faster | How long menu slides and transitions take | Immediately |
+| **Menu Animations** | Stock · Fast · Faster | Menu slides and transitions 25% shorter or half as long | Immediately |
+| **Reset to Stock** | | Puts all three back to Apple's settings | Immediately |
+
+The pane of Settings → Speed Boost shows how many tweaks are on. If RepriseOS refuses one (another
+extension patches the same instruction, say), that setting's pane says "RepriseOS Refused It" and
+it stays stock; the others keep working.
 
 Settings are saved to the drive only **when the iPod sleeps**. After changing one, hold
 **Play/Pause** until the screen turns off before you restart, or the change is lost.
 
-**Speed Boost → Diagnostics** holds the read-only status, refreshed twice a second:
-
-| Row | Shows |
-|---|---|
-| Problems | `none`, or which setting RepriseOS refused and its error code (a refused setting stays stock; the others keep working) |
-| Disk cache | the disk cache size RepriseOS chose at start-up |
-| Check Wheel, Check Speed-up, Check Animations | `patched` or `stock`, read straight from the patched instructions in memory |
-| Dead zone now | the dead zone the wheel uses right now: with your finger off, 6 on Stock, 4 Light, 2 Quick, 0 Instant |
-
-The refresh stops when the iPod sleeps (Speed Boost hooks `Sleep_Idle` and `Sleep_Request` only to
-cancel it) and starts again when you next open Diagnostics, so sleep and wake stay exactly stock.
+Speed Boost has no hooks or timers of its own: each setting only swaps instruction words while it
+is above Stock, so sleep, the backlight and battery life are stock.
 
 ## How each works
 
@@ -118,7 +116,9 @@ upstream, not an error.
 ## Changes
 
 - **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4). Music Buffer is removed: RepriseOS now
-  sizes the music buffer itself and holds its hooks, so 0.5.4 conflicted and didn't load.
+  sizes the music buffer itself and holds its hooks, so 0.5.4 conflicted and didn't load. Each
+  setting opens a choice screen with a line per level, Reset to Stock is new, and Diagnostics
+  (with its refresh timer and sleep hooks) is gone.
 - **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).
 - **0.5.2**: Menu Animations scales every animation at its single setup point, fixing the old
