@@ -12,14 +12,14 @@ filed under the id), so set them again.
 
 **Settings → About → Speed Boost**
 
-Every setting has the same steps, Stock · Fast · Faster, and Wheel Response a last one, Instant
-(no dead zone at all). Each setting opens a choice screen; the pane beside it says what the highlighted level does.
+Every setting has the same four levels: **Stock · Fast · Faster · Fastest**. Each setting opens a
+choice screen; the pane beside it says what the highlighted level does.
 
 | Setting | Levels | What it does | Applies |
 |---|---|---|---|
-| **Wheel Response** | Stock · Fast · Faster · Instant | How much of each swipe's start the wheel ignores: Fast starts a little sooner, Faster much sooner, Instant moves on the first touch | Immediately |
-| **Scroll Speed-up** | Stock · Fast · Faster | How soon long lists speed up while you keep turning | Immediately |
-| **Menu Animations** | Stock · Fast · Faster | Menu slides and transitions 25% shorter or half as long | Immediately |
+| **Wheel Response** | Stock · Fast · Faster · Fastest | How much of each swipe's start the wheel ignores: Fast starts a little sooner, Faster much sooner, Fastest moves on the first touch | Immediately |
+| **Scroll Speed-up** | Stock · Fast · Faster · Fastest | How soon long lists speed up while you keep turning: after 250, 150 or 100 ms instead of 350 | Immediately |
+| **Menu Animations** | Stock · Fast · Faster · Fastest | Menu slides and transitions 25% shorter, half as long, or practically instant | Immediately |
 | **Reset to Stock** | | Puts all three back to Apple's settings | Immediately |
 
 The pane of Settings → Speed Boost shows how many tweaks are on. If RepriseOS refuses one (another
@@ -51,16 +51,16 @@ for the first step.
 | Stock | 6 | Apple's behaviour |
 | Fast | 4 | Medium-speed swipes register at once |
 | Faster | 2 | Nearly every swipe registers at once |
-| Instant | 0 | Every movement counts from the start |
+| Fastest | 0 | Every movement counts from the start |
 
 **Trade-off:** Apple added the dead zone because pressing Menu, Play or the skip buttons brushes
-the wheel. At Faster or Instant, a button press might occasionally move a list by one row.
+the wheel. At Faster or Fastest, a button press might occasionally move a list by one row.
 
 ### Scroll Speed-up
 
 While you keep turning, `WheelAccumulator_AccumulateMotion` doubles the scroll multiplier every
-**350 ms** (up to 16–64× depending on the screen). Fast makes that **250 ms** and Faster
-**150 ms**, by patching the two places that read the interval (`0x081b0d88`, `0x081b0dd0`). So
+**350 ms** (up to 16–64× depending on the screen). Fast makes that **250 ms**, Faster
+**150 ms** and Fastest **100 ms**, by patching the two places that read the interval (`0x081b0d88`, `0x081b0dd0`). So
 long lists like Songs reach full speed sooner. The first steps and the cap are unchanged.
 
 ### Menu Animations
@@ -75,8 +75,12 @@ animations stay in step.
 |---|---|---|
 | Fast | `mov r7,r2` → `sub r7,r2,r2,lsr #2` (¾) | 203 ms |
 | Faster | `mov r7,r2` → `sub r7,r2,r2,lsr #1` (½, rounded up) | 135 ms |
+| Fastest | `mov r7,r2` → `mov r7,#1` | 1 ms (every animation) |
 
-Durations of 0 and 1 (no animation) stay as they are.
+The duration must never become 0: the routine divides by it (`0x0802c90c`, 65 × the duration),
+and that division jumps wild on 0. Fast and Faster keep 1 as 1. Apple passes a duration of 1 from
+two places, so a plain quarter (`lsr #2`) would make those 0; Fastest sets every animation to 1 ms
+instead, which is never 0.
 
 0.4.0–0.5.1 patched only the menu animation builder (`0x081769b8`). The old screen held in the
 background still took 270 ms, so after a short slide it briefly flashed back on top of the new
@@ -118,8 +122,8 @@ upstream, not an error.
 
 - **0.6.0**: built for RepriseOS 0.5.0 (RVX API 2.4). Music Buffer is removed: RepriseOS now
   sizes the music buffer itself and holds its hooks, so 0.5.4 conflicted and didn't load. Each
-  setting opens a choice screen with a line per level, the levels are named alike (Stock, Fast,
-  Faster; Wheel Response also Instant), Reset to Stock is new, and Diagnostics
+  setting opens a choice screen with a line per level, every setting has the same four levels
+  (Stock, Fast, Faster, Fastest; Scroll Speed-up and Menu Animations gain Fastest), Reset to Stock is new, and Diagnostics
   (with its refresh timer and sleep hooks) is gone.
 - **0.5.4**: the main screen holds only the four settings; the status rows moved to Diagnostics.
 - **0.5.3**: a Settings icon (a speedometer, `assets/render.py`).

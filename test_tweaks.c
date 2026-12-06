@@ -29,6 +29,8 @@ static uint32_t anim(int level, uint32_t d)
         return d - (d >> 2); /* sub r7, r2, r2, lsr #2 */
     case 2:
         return d - (d >> 1); /* sub r7, r2, r2, lsr #1 */
+    case 3:
+        return 1; /* mov r7, #1 */
     default:
         return d;
     }
@@ -64,19 +66,31 @@ int main(void)
         CHECK((w & 0xffffff00u) == (site_info[SITE_WHEEL_DEADZONE].stock & 0xffffff00u),
               "wheel %d form", l);
     }
-    CHECK((tweak_info[TWEAK_WHEEL].levels[3].patches[0].word & 0xff) == 0, "instant 0");
+    CHECK((tweak_info[TWEAK_WHEEL].levels[3].patches[0].word & 0xff) == 0, "fastest 0");
+    /* Every setting has the same four levels, named alike. */
+    for (int t = 0; t < TWEAK_COUNT; t++) {
+        static const char *const names[] = {"Stock", "Fast", "Faster", "Fastest"};
+        CHECK(tweak_info[t].level_count == 4, "%s has 4 levels", tweak_info[t].name);
+        for (int l = 0; l < 4; l++) {
+            const char *a = tweak_info[t].levels[l].label, *b = names[l];
+            while (*a && *a == *b)
+                a++, b++;
+            CHECK(*a == *b, "%s level %d name", tweak_info[t].name, l);
+        }
+    }
 
     /* Animation durations: shorter, never 0 from a nonzero duration. */
     const uint32_t durations[] = {0, 1, 2, 3, 200, 270, 350, 1000};
     for (unsigned i = 0; i < sizeof durations / sizeof *durations; i++) {
         uint32_t d = durations[i];
-        for (int l = 1; l <= 2; l++) {
-            CHECK(anim(l, d) <= d, "anim %d grows %u", l, d);
+        for (int l = 1; l <= 3; l++) {
+            CHECK(anim(l, d) <= d || (l == 3 && d == 0), "anim %d grows %u", l, d);
             CHECK(!d || anim(l, d) > 0, "anim %d zeroes %u", l, d);
         }
     }
     CHECK(anim(1, 270) == 203 && anim(2, 270) == 135, "270");
     CHECK(anim(2, 350) == 175 && anim(2, 1) == 1 && anim(2, 0) == 0, "faster edges");
+    CHECK(anim(3, 270) == 1 && anim(3, 1) == 1 && anim(3, 0) == 1, "fastest never 0");
 
     if (failures)
         fprintf(stderr, "%d failure(s)\n", failures);

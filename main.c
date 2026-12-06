@@ -14,15 +14,15 @@
  *   Wheel Response: Wheel_HandleInterrupt arms a dead zone of 6 on finger
  *     lift (0x0805f6c4). InputWheel_AccumulateMotion collects smaller moves
  *     and, once past 3 of the wheel's 96 positions, discards them: ~15
- *     degrees of every slow start. Fast 4, Faster 2, Instant 0.
+ *     degrees of every slow start. Fast 4, Faster 2, Fastest 0.
  *   Scroll Speed-up: WheelAccumulator_AccumulateMotion doubles the scroll
  *     multiplier every interval (350 ms in every accelerating list) while you
- *     turn. Fast 250 ms, Faster 150 ms (0x081b0d88, 0x081b0dd0).
+ *     turn. Fast 250 ms, Faster 150 ms, Fastest 100 ms (0x081b0d88, 0x081b0dd0).
  *   Menu Animations: every timed animation object (UI slides and
  *     transitions, the old screen held behind them, Cover Flow, ...) is set
  *     up by 0x0815609c, where the duration (mostly 270 ms) sits in r7 from
- *     0x081560c0 only. Fast 3/4, Faster 1/2 rounded up (1 and 0 stay as
- *     they are). All scale alike, so paired animations stay in step.
+ *     0x081560c0 only. Fast 3/4, Faster 1/2 rounded up, Fastest 1 ms (never 0:
+ *     the duration is a divisor). All scale alike, so paired animations stay in step.
  *
  * Settings are stored by the core, which writes them to disk before sleep. */
 
@@ -40,18 +40,18 @@ static rv_extension_handle self;
  * reuse them. */
 enum { KEY_WHEEL = 3, KEY_ACCEL = 4, KEY_ANIM = 5 };
 
-static const char *const wheel_labels[] = {"Stock", "Fast", "Faster", "Instant"};
-static const char *const accel_labels[] = {"Stock", "Fast", "Faster"};
-static const char *const anim_labels[] = {"Stock", "Fast", "Faster"};
+static const char *const wheel_labels[] = {"Stock", "Fast", "Faster", "Fastest"};
+static const char *const accel_labels[] = {"Stock", "Fast", "Faster", "Fastest"};
+static const char *const anim_labels[] = {"Stock", "Fast", "Faster", "Fastest"};
 
-/* Every setting steps Stock, Fast, Faster (Wheel Response then Instant: no dead
- * zone at all). One line per level, in the choice screen's pane and the row's pane. */
+/* Every setting has the same four levels: Stock, Fast, Faster, Fastest. One line
+ * per level, in the choice screen's pane and the row's pane. */
 static const char *const wheel_captions[] = {"Apple's Setting", "Starts a Little Sooner",
                                              "Starts Much Sooner", "Moves on First Touch"};
-static const char *const accel_captions[] = {"Apple's Setting", "Lists Speed Up Sooner",
-                                             "Lists Speed Up Soonest"};
+static const char *const accel_captions[] = {"Apple's Setting", "Speeds Up a Bit Sooner",
+                                             "Speeds Up Much Sooner", "Speeds Up Right Away"};
 static const char *const anim_captions[] = {"Apple's Setting", "Slides 25% Shorter",
-                                            "Slides Half as Long"};
+                                            "Slides Half as Long", "Practically Instant"};
 
 static const struct rv_setting settings[] = {
     RV_SETTING_CHOICE(KEY_WHEEL, "Wheel Response", 0, wheel_labels, .captions = wheel_captions),
